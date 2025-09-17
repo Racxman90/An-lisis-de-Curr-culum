@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador de CV Avanzado con IA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playwrite+ES+Deco:wght@400&family=Source+Code+Pro:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/mammoth@1.4.15/mammoth.browser.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-[#F4F6F9] font-sans text-gray-800">
+
+    <!-- Modal para API Key -->
+    <div id="api-modal" class="modal hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-content glass-card p-6 rounded-lg w-full max-w-md">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold">Configurar API Key</h2>
+                <button id="close-modal" class="text-gray-500 hover:text-gray-700 text-2xl font-bold">&times;</button>
+            </div>
+            <p class="text-sm text-gray-600 mb-4">Ingresa tu clave de API de Gemini. Se guardará de forma segura en tu navegador.</p>
+            <input type="password" id="api-key-input" class="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#DC7612]" placeholder="Pega tu clave de API aquí">
+            <button id="save-api-key" class="mt-4 w-full bg-[#DC7612] text-white py-2 rounded-md hover:bg-[#BD3200] transition-colors">Guardar Clave</button>
+        </div>
+    </div>
+
+    <header class="w-full py-4 px-8 flex justify-between items-center bg-white shadow-sm">
+        <div class="flex items-center space-x-2">
+        </div>
+        <button id="open-api-modal-btn" class="text-gray-600 hover:text-[#DC7612] transition-colors" title="Configurar API Key">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+        </button>
+    </header>
+
+    <main class="container mx-auto p-6 md:p-12 flex flex-col items-center justify-center space-y-8 mt-8">
+        <div class="w-full animate-fade-in space-y-6">
+            <h1 class="text-4xl md:text-5xl lg:text-5xl font-extrabold leading-tight text-gray-900 text-center">
+                Análisis de Currículum con IA
+            </h1>
+            <p class="mt-4 text-lg text-gray-600 text-center">
+                Compara tu CV con una oferta o recibe un feedback general para optimizarlo.
+            </p>
+            
+            <div class="flex flex-col md:flex-row items-start justify-center space-y-8 md:space-y-0 md:space-x-8 mt-8">
+                <div class="w-full md:w-1/2">
+                    <div class="glass-card p-6 space-y-4 h-full">
+                        <label for="job-description" class="block text-lg font-medium text-gray-700">Descripción del Puesto <span class="text-sm font-normal text-gray-500">(Opcional)</span></label>
+                        <textarea id="job-description" class="w-full p-3 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#DC7612]" rows="12" placeholder="Pega aquí para un análisis comparativo. Déjalo vacío para una revisión general."></textarea>
+                    </div>
+                </div>
+                
+                <div class="w-full md:w-1/2">
+                    <div class="glass-card p-6 space-y-4 h-full">
+                        <label for="cv-text" class="block text-lg font-medium text-gray-700">Texto del CV (Obligatorio)</label>
+                        <textarea id="cv-text" class="w-full p-3 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#DC7612]" rows="12" placeholder="Pega aquí el texto de tu CV o carga un archivo."></textarea>
+                        <div class="mt-2 flex flex-col md:flex-row items-center space-y-2 md:space-y-0 md:space-x-2">
+                            <label class="w-full md:w-auto px-4 py-2 bg-gray-200 text-gray-700 rounded-md cursor-pointer hover:bg-gray-300 transition-colors text-center">
+                                Cargar .docx
+                                <input type="file" id="cv-file" accept=".docx" class="hidden">
+                            </label>
+                            <span id="file-name" class="text-sm text-gray-500"></span>
+                            <button id="clear-button" class="w-full md:w-auto px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300">Limpiar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-center mt-8">
+                <button id="analyze-button" class="w-full md:w-auto px-8 py-3 bg-[#DC7612] text-white font-bold rounded-md hover:bg-[#BD3200] transition-colors shadow-lg flex items-center justify-center space-x-2">
+                    <span id="button-text">Analizar CV</span>
+                    <div id="loader" class="loader hidden"></div>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Sección de Resultados -->
+    <section id="results-section" class="container mx-auto p-6 md:p-12 hidden">
+        <div class="glass-card p-6">
+            <h2 id="results-title" class="text-3xl font-bold text-center mb-6">Resultados del Análisis</h2>
+            
+            <!-- Vista de Resultados: Análisis Comparativo -->
+            <div id="comparative-results" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- Columna 1 -->
+                    <div>
+                        <div class="info-card">
+                            <p class="text-center">Puntuación de Coincidencia:</p>
+                            <div class="flex items-center justify-center mt-2">
+                                <span id="match-score" class="text-4xl font-extrabold text-[#BD3200]">0%</span>
+                            </div>
+                            <div class="progress-bar mt-4"><div id="progress-fill" class="progress-fill"></div></div>
+                        </div>
+                        <div class="info-card">
+                            <h3 class="card-title">Análisis de Palabras Clave</h3>
+                            <div id="skills-found-chart" class="mt-2"></div>
+                            <div id="skills-missing-chart" class="mt-4"></div>
+                        </div>
+                    </div>
+                    <!-- Columna 2 -->
+                    <div>
+                        <div class="info-card">
+                            <h3 class="card-title">Resumen del Análisis</h3>
+                            <p id="analysis-summary" class="card-content"></p>
+                        </div>
+                        <div class="info-card">
+                            <h3 class="card-title">Sugerencias de Mejora</h3>
+                            <ul id="improvement-suggestions" class="card-content list-disc pl-5 space-y-2"></ul>
+                        </div>
+                        <div class="info-card">
+                            <h3 class="card-title">Ejemplos Prácticos de Mejora</h3>
+                            <div id="improvement-examples-comp" class="card-content space-y-2"></div>
+                        </div>
+                    </div>
+                    <!-- Columna 3: Nueva sección de Entrevista -->
+                    <div>
+                         <div class="info-card">
+                            <h3 class="card-title">Verbos de Acción</h3>
+                            <p id="action-verbs-analysis-comp" class="card-content"></p>
+                        </div>
+                        <div class="info-card">
+                            <h3 class="card-title">Resultados Cuantificables</h3>
+                            <p id="quantifiable-results-analysis-comp" class="card-content"></p>
+                        </div>
+                        <div id="interview-prep-card" class="info-card">
+                            <h3 class="card-title">Preparación para Entrevista</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <h4 class="font-semibold text-gray-700">Preguntas Técnicas:</h4>
+                                    <ul id="technical-questions" class="card-content list-disc pl-5 mt-1"></ul>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-gray-700">Preguntas Conductuales (STAR):</h4>
+                                    <ul id="behavioral-questions" class="card-content list-disc pl-5 mt-1"></ul>
+                                </div>
+                                <div>
+                                    <h4 class="font-semibold text-gray-700">Preguntas para el Entrevistador:</h4>
+                                    <ul id="interviewer-questions" class="card-content list-disc pl-5 mt-1"></ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vista de Resultados: Revisión General -->
+            <div id="general-results" class="hidden">
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <div class="info-card">
+                            <h3 class="card-title">Feedback General del CV</h3>
+                            <p id="overall-feedback" class="card-content"></p>
+                        </div>
+                        <div class="info-card">
+                            <h3 class="card-title">Fortalezas Clave</h3>
+                            <ul id="cv-strengths" class="card-content list-disc pl-5 space-y-2"></ul>
+                        </div>
+                         <div class="info-card">
+                            <h3 class="card-title">Roles Sugeridos</h3>
+                            <ul id="suggested-roles" class="card-content list-disc pl-5 space-y-2"></ul>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="info-card">
+                            <h3 class="card-title">Áreas de Mejora</h3>
+                            <ul id="areas-for-improvement" class="card-content list-disc pl-5 space-y-2"></ul>
+                        </div>
+                        <div class="info-card">
+                            <h3 class="card-title">Análisis de Verbos de Acción</h3>
+                            <p id="action-verbs-analysis-gen" class="card-content"></p>
+                        </div>
+                        <div class="info-card">
+                            <h3 class="card-title">Análisis de Resultados Cuantificables</h3>
+                            <p id="quantifiable-results-analysis-gen" class="card-content"></p>
+                        </div>
+                        <div class="info-card">
+                            <h3 class="card-title">Ejemplos Prácticos de Mejora</h3>
+                            <div id="improvement-examples-gen" class="card-content space-y-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Mensajes de feedback -->
+    <div id="error-message" class="hidden fixed bottom-4 right-4 bg-red-100 border-red-400 text-red-700 px-4 py-3 rounded-lg shadow-lg">...</div>
+    <div id="success-message" class="hidden fixed bottom-4 right-4 bg-green-100 border-green-400 text-green-700 px-4 py-3 rounded-lg shadow-lg">...</div>
+
+    <script src="script.js" defer></script>
+</body>
+</html>
+
